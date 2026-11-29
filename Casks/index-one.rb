@@ -1,6 +1,6 @@
 cask "index-one" do
-  version "3.32.0"
-  sha256 "58afa854ba365b2b407df3a9c9e60560f4eee332a3a7f2dcdb2600c409512bc3"
+  version "3.33.1"
+  sha256 "1007bf8128dbf80de7296853b537342d3f745a64bb1fb409a32962d8ffaadc26"
 
   url "https://github.com/monoone-dev/index-one-landing-page/releases/download/v#{version}/IndexOne-#{version}.dmg"
   name "IndexOne"

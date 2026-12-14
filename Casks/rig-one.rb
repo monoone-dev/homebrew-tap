@@ -1,6 +1,6 @@
 cask "rig-one" do
-  version "1.55.1"
-  sha256 "081de7d5870eccbef1fb3a5bfd21fba75b6e7ef68fe42204871a3895d6095d75"
+  version "1.56.0"
+  sha256 "0b464d5dbd4c3682a76099a4ce89322654d9c67c626d440783b43eeb1fb360ac"
 
   url "https://github.com/monoone-dev/rig-one-landing-page/releases/download/v#{version}/RigOne_#{version}_aarch64.dmg"
   name "RigOne"

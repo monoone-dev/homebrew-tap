@@ -1,54 +1,52 @@
-Sprawdzam, jakie projekty są w katalogu roboczym.
-W katalogu jest 17 projektów. Zbieram podstawowe dane o każdym z nich.
-# Analiza projektów MonoOne
+Sprawdzam, co jest w katalogu roboczym, żeby pogłębić analizę.
+Kontynuuję od spójności wersji i zależności między repozytoriami, bo da się to sprawdzić bez uruchamiania buildów.
+Wersje `@surface-one` zostały obcięte przez `awk`. Pobieram pełne wersje, wersje Node z `.nvmrc` oraz `rust-version`.
+## Spójność wersji i zależności między repozytoriami
 
-W katalogu jest **17 repozytoriów git**, wszystkie z organizacji `monoone-dev`. Wszystkie mają czyste drzewo robocze. Przejrzałem manifesty, README, dokumenty statusu, historię gita i rozmiar kodu. Nie uruchamiałem testów ani buildów, więc stanu CI nie znam.
+Sprawdziłem manifesty, pliki `rust-toolchain.toml` i `.nvmrc` oraz `CHANGELOG.md` w `surface-one`. Niczego nie budowałem ani nie uruchamiałem.
 
-## Produkty (aplikacje desktopowe)
+### 1. `@surface-one` jest rozjechany
+Najnowsza wersja to **0.33.0** (20.12). Konsumenci używają różnych wersji:
 
-| Projekt | Stack | Rozmiar | Stan |
-|---|---|---|---|
-| **rig-one** | Tauri 2 + Rust (17 crate'ów, edycja 2024) + React/TS | ~667k Rust, ~329k TS, 8083 commitów | v1.58.0, aktywny, ostatni merge 23.12 (`feat/teams`) |
-| **index-one** | Tauri 2.11 + Rust + Angular 22 (zoneless, Nx), sidecar Swift | ~345k Rust, ~350k TS, 4367 commitów | v3.39.1, aktywny. Landing page wskazuje już v3.40.2 |
-| **ivy-one** | Tauri + Rust + Angular, agent głosowy na macOS | ~156k Rust, ~54k TS, 455 commitów | Ostatni commit 16.11. Najnowsze notatki w STATUS.md są z 15.10 |
-| **ivy** | Python, trening LLM (Gemma 4 E4B MLX + LoRA) | ~98k Py, 12 commitów | Badawczy. `ivy-notes` przeszedł próg SCREEN, ale nie przeszedł oceny przez sędziego Claude. `ivy-facts` i `ivy-ask` są wstrzymane |
+| Konsument | Używana wersja | Zaległość |
+|---|---|---|
+| index-one (web), monoone-console | 0.33.0 | brak |
+| index-one/io-mobile, rig-one/rig-mobile | 0.32.0 | 1 wydanie |
+| **rig-one (desktop)** | **0.31.2** | 0.31.3, 0.31.4, 0.32.0, 0.33.0 |
+| **ivy-one** | **0.16.0** (vendorowane `.tgz`, `file:`) | ponad 17 wydań |
 
-- **rig-one** to natywne IDE dla agentów kodujących. Obsługuje Claude Code, Codex, OpenCode i Gemini CLI, ma graf kroków, pluginy WASM, serwer (`rig-server`) i funkcję teams. To największy projekt w zestawie.
-- **index-one** to local-first notatki ze spotkań: nagrywa, transkrybuje przez whisper.cpp i generuje notatki Markdown. Ma lokalny serwer MCP na `127.0.0.1:8765`, szyfrowany vault SQLCipher i klienty web oraz iOS.
+- **ivy-one** nie bierze paczek z GitHub Packages. Ma wersję 0.16.0 w `vendor/surface-one/`, więc ominęły go wszystkie poprawki z ostatnich ~2 miesięcy.
+- **rig-one** ma desktop na 0.31.2, a mobile na 0.32.0. W jednym repo są więc dwie wersje tokenów.
 
-## Backendy i infrastruktura
+### 2. Toolchainy Rust różnią się, a w poprzedniej analizie pomyliłem pola
 
-- **index-one-server** (Rust, workspace z 5 crate'ami, ~519k LOC Rust, 1495 commitów) to konto, relay szyfrowanego udostępniania, billing, Ivy w chmurze i meet-bot. Ma też backend RigOne (`rig-one-backend`). Zawiera ponad 30 dokumentów projektowych (`docs/`, `Plan.md`) i katalogi prawne (`analityk-prawa`, `inzynier-zgodnosci`).
-- **monoone-infrastructure** to CloudFormation, Caddy, backupy i timery dla IndexOne, Admin, Console i RigOne Remote. Jest w trakcie importu z `index-one-server/infra/`, według `docs/IMPORT.md`.
-- **monoone-console-server** i **monoone-admin-server** to backendy NestJS 11 z cienką warstwą SQL (Postgres w produkcji, PGlite w dev).
-- **homebrew-tap** zawiera casków dla IndexOne i RigOne. PR-y z aktualizacjami wersji są wydawane automatycznie.
+| Repo | Pin w `rust-toolchain.toml` | `rust-version` (MSRV) |
+|---|---|---|
+| rig-one | 1.98.1 | 1.96 |
+| index-one | 1.98.1 | 1.77 (komentarz w pliku przyznaje, że graf zależności wymaga ≥ 1.85) |
+| index-one-server | 1.96.1 | 1.87 (spike `s12-speech`: 1.88) |
+| ivy-one | 1.94.0 | brak |
 
-## Frontendy i strony
+- W poprzedniej analizie wymieniłem tylko `rust-version`. Realnie kompilatory różnią się mniej: rig-one i index-one używają 1.98.1, serwer 1.96.1, a ivy-one 1.94.0.
+- **index-one deklaruje MSRV 1.77, a nie zbuduje się na niczym poniżej 1.85.** Ta deklaracja jest nieprawdziwa.
+- Edycje: 19 manifestów ma `2021`, 5 ma `2024`, a 29 dziedziczy z workspace'u. Nie sprawdzałem, które repo ma które.
+- `index-one` buduje się z `index-one-server/crates/index-one-protocol`. Pin 1.98.1 vs 1.96.1 oznacza, że ten crate jest kompilowany dwoma różnymi kompilatorami.
 
-- **monoone-console** (Nuxt 4, ~71k LOC) to wewnętrzny panel monitoringu. Ma też katalogi `agent` i `agent-windows`.
-- **monoone-admin** (Nuxt 4) to panel administracyjny, rodzeństwo Console.
-- **index-one-landing-page**, **rig-one-landing-page**, **monoone-landing-page** to strony na Nuxt 4 z i18n. Ostatnie zmiany: wydanie v3.40.2 (23.12), poprawki wizualne (20.12) i dane firmy (21.12).
-- **rig-one-publisher** (4 commity, od 21.12) to prywatny klient Nuxt dla wydawców pluginów RigOne.
-- **surface-one** (v0.33.0, ~222k LOC) to wspólny design system. Ma tokeny i komponenty Angular, Vue, React i React Native. Publikuje do GitHub Packages. Używają go ivy-one, rig-one i console.
+### 3. Node
+- `.nvmrc` ma `24` (wszystkie repa). Wersje `24.18.0` są dosłownie przypięte w index-one, ivy-one i surface-one.
+- `engines` jest w sześciu repach. Strony `index-one-landing-page` (`>=22.12`) i oba serwery NestJS (`>=22`) dopuszczają Node 22, mimo że `.nvmrc` mówi 24. To niegroźne, ale CI i produkcja mogą się różnić.
 
-## Zależności między projektami
+### 4. Zależności ścieżkowe poza repo
+Dokładnie dwie, obie z `index-one` do `index-one-server/crates/index-one-protocol`:
+- `index-one/crates/index-one-core/Cargo.toml:89`
+- `index-one/src-tauri/Cargo.toml:112`
 
-```
-surface-one ──► index-one, ivy-one, rig-one, monoone-console (@surface-one/*)
-index-one-server ◄──► index-one (path-dep na index-one-protocol, poza repo)
-index-one-server ──► rig-one-backend ──► rig-one (rig-server)
-ivy ──► index-one (Ivy on-device, PR #873–875) ivy-one = osobny agent głosowy
-monoone-infrastructure ──► deploy index-one-server / admin / console / RigOne Remote
-*-landing-page + homebrew-tap ──► dystrybucja index-one i rig-one
-```
+Potwierdza to wcześniejszą obserwację. Pozostałe ścieżki w skanie prowadzą do crate'ów wewnątrz tego samego repo.
 
-## Obserwacje
+### Proponowane kroki
+1. Zaktualizować `@surface-one` w rig-one (desktop) do 0.33.0 i ujednolicić mobile.
+2. Zdecydować, czy ivy-one wraca do GitHub Packages. Tarballe 0.16.0 pewnie powstały z braku dostępu do rejestru.
+3. Poprawić MSRV w index-one albo usunąć to pole.
+4. Rozważyć wspólny pin Rust dla repozytoriów, które współdzielą `index-one-protocol`.
 
-1. **Konwencje są spójne.** Wszędzie jest `AGENTS.md`, a `CLAUDE.md` tylko go wskazuje. Commity są lintowane (commitlint), a zmiany idą przez PR-y. Prace prowadzi się przez RigOne.
-2. **Aktywność jest nierówna.** Aktywne są rig-one, index-one, index-one-server, console i infrastruktura (commity z 22–23.12). `ivy-one` i `ivy` stoją od 16.11. `monoone-admin-server` (1.12) i `monoone-admin` (4.12) są rzadziej ruszane.
-3. **Ścieżka `../../index-one-server/crates/index-one-protocol` w index-one jest zależnością poza repo.** Klon `index-one` bez sąsiadującego `index-one-server` się nie zbuduje. Warto to mieć na uwadze przy CI.
-4. **Sekretów nie znalazłem.** Wzorce kluczy trafiły tylko w fixtury testowe, np. `sk-ant-synthetic-...` i `AKIASYNTHETIC...`. Jedyny śledzony plik o nazwie pasującej do poświadczeń to `credentials.ts` w kliencie mobilnym, czyli kod, nie sekret. To skan wzorcowy, nie pełny audyt.
-5. **Dokumentacja ivy-one jest przestarzała.** `STATUS.md` kończy się na 15.10, a `ESKALACJE.md` i `DECISIONS.md` są po polsku. Przed pracą nad tym projektem trzeba sprawdzić stan w kodzie.
-6. **Rust jest podzielony między cztery workspace'y.** `rig-one` ma `rust-version = 1.96`, `ivy-one` 1.94, a `index-one-server` 1.87. Może to utrudniać współdzielenie crate'ów.
-
-Mogę pogłębić jeden z tych obszarów: architekturę rig-one lub index-one, przegląd bezpieczeństwa index-one-server, zgodność wersji i zależności między repo albo aktualność ivy-one. Który wybierasz?
+Wskaż, co zrobić dalej: mogę przygotować aktualizację `@surface-one` w rig-one albo przejść do przeglądu bezpieczeństwa `index-one-server`. Niczego nie zmieniałem w kodzie.
